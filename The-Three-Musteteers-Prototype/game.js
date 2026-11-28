@@ -14,10 +14,16 @@ const keys = {
 };
 const buttons = new Map([...document.querySelectorAll("[data-direction]")]
   .map(button => [button.dataset.direction, button]));
+const actionButtons = [...document.querySelectorAll("[data-action]")];
 const inputs = new Map();
-const player = { x: 760, y: 637, facing: "down", stride: 0 };
+const player = { x: 760, y: 637, facing: "down", side: "right", stride: 0, action: null };
 const spritePivot = { down: 34, left: 35, right: 43, up: 38 };
 const walkSpeed = 245;
+const vectors = { down: [0, 1], left: [-1, 0], right: [1, 0], up: [0, -1] };
+const actions = {
+  dodge: { duration: 0.28, moveTime: 0.21, speed: 520, pivotX: 45, pivotY: 65 },
+  thrust: { duration: 0.27, moveTime: 0, speed: 0, pivotX: 38, pivotY: 79 }
+};
 
 if (document.fullscreenEnabled && game.requestFullscreen) {
   fullscreen.hidden = false;
@@ -106,6 +112,13 @@ function canWalk(x, y) {
   return y <= 680 || (x >= 174 && x <= 1315);
 }
 
+function movePlayer(dx, dy) {
+  const { x, y } = player;
+  if (canWalk(x + dx, y)) player.x += dx;
+  if (canWalk(player.x, y + dy)) player.y += dy;
+  return Math.hypot(player.x - x, player.y - y);
+}
+
 function walk(seconds) {
   const held = new Set(inputs.values());
   const dx = Number(held.has("right")) - Number(held.has("left"));
@@ -121,34 +134,72 @@ function walk(seconds) {
   for (const direction of [...inputs.values()].reverse()) {
     if ((dx && direction === facingX) || (dy && direction === facingY)) {
       player.facing = direction;
+      if (direction === "left" || direction === "right") player.side = direction;
       break;
     }
   }
 
-  const priorX = player.x;
-  const priorY = player.y;
   const distance = walkSpeed * seconds / magnitude;
-  const x = priorX + dx * distance;
-  const y = priorY + dy * distance;
-  if (canWalk(x, priorY)) player.x = x;
-  if (canWalk(player.x, y)) player.y = y;
-  const moved = Math.hypot(player.x - priorX, player.y - priorY);
+  const moved = movePlayer(dx * distance, dy * distance);
   player.stride = moved ? player.stride + moved : 0;
 }
 
+function updatePlayer(seconds) {
+  const action = player.action;
+  if (!action) {
+    walk(seconds);
+    return;
+  }
+
+  const activeTime = Math.min(seconds, Math.max(0, action.moveTime - action.elapsed));
+  const [dx, dy] = vectors[player.facing];
+  movePlayer(dx * action.speed * activeTime, dy * action.speed * activeTime);
+  action.elapsed += seconds;
+
+  if (action.elapsed >= action.duration) {
+    action.button.classList.remove("is-active");
+    player.action = null;
+  }
+}
+
+function drawPlayer(frame, pivotX, pivotY, mirror = false) {
+  const scale = 1.35;
+  context.imageSmoothingEnabled = false;
+  context.save();
+  context.translate(Math.round(player.x), Math.round(player.y));
+  if (mirror) context.scale(-1, 1);
+  context.drawImage(frame, Math.round(-pivotX * scale), Math.round(-pivotY * scale),
+    Math.round(frame.width * scale), Math.round(frame.height * scale));
+  context.restore();
+}
+
 async function start() {
-  const [backdrop, ...frames] = await Promise.all([
+  const [backdrop, dodge, thrust, ...frames] = await Promise.all([
     loadImage("assets/Areas/courtyard.png"),
+    loadImage("assets/dartagnan/combat/dodge.png"),
+    loadImage("assets/dartagnan/combat/thrust.png"),
     ...directions.map(direction => Promise.all(
       Array.from({ length: 4 }, (_, i) =>
         loadImage(`assets/dartagnan/movement/${direction}/${direction}-${i + 1}.png`))
     ))
   ]);
+  const poses = { dodge, thrust };
   const sprites = new Map(directions.map((direction, i) => [direction, frames[i]]));
   let previousTime;
 
+  for (const button of actionButtons) {
+    button.addEventListener("click", () => {
+      if (player.action) return;
+      const name = button.dataset.action;
+      player.stride = 0;
+      player.action = { ...actions[name], name, elapsed: 0, button };
+      button.classList.add("is-active");
+    });
+    button.disabled = false;
+  }
+
   function render(time) {
-    walk(Math.min((time - (previousTime ?? time)) / 1000, 0.05));
+    updatePlayer(Math.min((time - (previousTime ?? time)) / 1000, 0.05));
     previousTime = time;
 
     context.imageSmoothingEnabled = true;
@@ -159,13 +210,13 @@ async function start() {
     context.ellipse(player.x, player.y - 3, 21, 7, 0, 0, Math.PI * 2);
     context.fill();
 
-    const frame = sprites.get(player.facing)[Math.floor(player.stride / 23) % 4];
-    const scale = 1.35;
-    context.imageSmoothingEnabled = false;
-    context.drawImage(frame,
-      Math.round(player.x - spritePivot[player.facing] * scale),
-      Math.round(player.y - 79 * scale),
-      Math.round(frame.width * scale), Math.round(frame.height * scale));
+    const action = player.action;
+    if (action) {
+      drawPlayer(poses[action.name], action.pivotX, action.pivotY, player.side === "left");
+    } else {
+      const frame = sprites.get(player.facing)[Math.floor(player.stride / 23) % 4];
+      drawPlayer(frame, spritePivot[player.facing], 79);
+    }
     requestAnimationFrame(render);
   }
 

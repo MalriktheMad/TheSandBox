@@ -13,12 +13,16 @@
     <div class="stage">
       <div class="console" aria-label="D’Artagnan’s courtyard console">
         <canvas id="courtyard" width="1536" height="1024" aria-label="D’Artagnan in a cobblestone courtyard"></canvas>
-        <img class="bezel" src="assets/console.png" alt="" draggable="false">
+        <img class="bezel" src="console.png" alt="" draggable="false">
         <div class="d-pad" role="group" aria-label="Directional pad">
           <button type="button" data-direction="up" aria-label="Walk up"></button>
           <button type="button" data-direction="left" aria-label="Walk left"></button>
           <button type="button" data-direction="right" aria-label="Walk right"></button>
           <button type="button" data-direction="down" aria-label="Walk down"></button>
+        </div>
+        <div class="action-pad" role="group" aria-label="Combat controls">
+          <button type="button" data-action="thrust" disabled>Thrust</button>
+          <button type="button" data-action="dodge" disabled>Dodge</button>
         </div>
       </div>
       <div class="toolbar">

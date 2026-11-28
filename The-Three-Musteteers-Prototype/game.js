@@ -3,6 +3,8 @@
 const canvas = document.querySelector("#courtyard");
 const context = canvas.getContext("2d");
 const status = document.querySelector("#status");
+const game = document.querySelector("#game");
+const fullscreen = document.querySelector("#fullscreen");
 const directions = ["down", "left", "right", "up"];
 const keys = {
   ArrowDown: "down", KeyS: "down",
@@ -16,6 +18,26 @@ const inputs = new Map();
 const player = { x: 760, y: 637, facing: "down", stride: 0 };
 const spritePivot = { down: 34, left: 35, right: 43, up: 38 };
 const walkSpeed = 245;
+
+if (document.fullscreenEnabled && game.requestFullscreen) {
+  fullscreen.hidden = false;
+
+  fullscreen.addEventListener("click", async () => {
+    try {
+      if (document.fullscreenElement === game) {
+        await document.exitFullscreen();
+      } else {
+        await game.requestFullscreen();
+      }
+    } catch {
+      fullscreen.hidden = true;
+    }
+  });
+
+  document.addEventListener("fullscreenchange", () => {
+    fullscreen.textContent = document.fullscreenElement === game ? "Exit full screen" : "Full screen";
+  });
+}
 
 function setInput(id, direction) {
   if (direction) {

@@ -77,15 +77,73 @@ canvas {
   text-shadow: 0 1px 2px #180808;
 }
 
-[data-action="thrust"] { left: 79%; top: 79.5%; }
-[data-action="dodge"] { left: 83.7%; top: 87.8%; }
+[data-action="combat"] { left: 79%; top: 79.5%; }
+[data-action="run"] { left: 89.2%; top: 82%; }
+[data-action="jump"] { left: 83.7%; top: 87.8%; }
+
+.action-pad button:disabled {
+  opacity: .35;
+  cursor: default;
+}
+
+#picker {
+  position: absolute;
+  inset: 13% 8% 32%;
+  display: grid;
+  place-content: center;
+  gap: clamp(.35rem, 1.3cqw, 1.25rem);
+  background: #101119ed;
+  border: 1px solid #8e6f61;
+  border-radius: .75rem;
+}
+
+#picker[hidden] { display: none; }
+
+#picker h1 {
+  margin: 0;
+  font-size: clamp(.875rem, 2.6cqw, 2rem);
+}
+
+.character-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(65cqw, 40rem);
+  gap: clamp(.4rem, 1.4cqw, 1.25rem);
+}
+
+.character-options button {
+  display: grid;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #9b8a80;
+  border-radius: .45rem;
+  background: #241b1d;
+  color: inherit;
+  font: 600 clamp(.75rem, 1.7cqw, 1.15rem) system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.character-options button:is(:hover, :focus-visible) {
+  outline: 2px solid #ffd49c;
+  outline-offset: 2px;
+}
+
+.character-options button:disabled { opacity: .65; }
+
+.character-options img {
+  width: 100%;
+  height: clamp(2rem, 12cqw, 8rem);
+  object-fit: cover;
+}
+
+.character-options span { padding: .25em; }
 
 [data-direction="up"] { left: 10.1%; top: 74.1%; }
 [data-direction="left"] { left: 5.6%; top: 80.1%; }
 [data-direction="right"] { left: 14.6%; top: 80.1%; }
 [data-direction="down"] { left: 10.1%; top: 86.8%; }
 
-.d-pad button.is-held, .action-pad button.is-active, .action-pad button:active {
+.d-pad button.is-held, .action-pad button.is-held, .action-pad button.is-active, .action-pad button:active {
   background: #ff725752;
   box-shadow: inset 0 0 12px #ff412c99;
 }
@@ -111,7 +169,7 @@ canvas {
   font-size: clamp(.875rem, 1.8dvh, 1rem);
 }
 
-#fullscreen {
+#fullscreen, #change-character {
   padding: .35rem .6rem;
   border: 1px solid #9b8a80;
   border-radius: .35rem;
@@ -135,7 +193,7 @@ canvas {
     gap: .125rem .4rem;
   }
 
-  #fullscreen {
+  #fullscreen, #change-character {
     padding: .15rem .35rem;
   }
 }

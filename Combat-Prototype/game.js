@@ -27,6 +27,7 @@ const initialPlayer = { x: 760, y: 637, facing: "down", side: "right", stride: 0
 const player = { ...initialPlayer };
 const spritePivot = { down: 34, left: 35, right: 43, up: 38 };
 const walkSpeed = 245;
+const wizardIdleFramesPerSecond = 1.2;
 const runSpeed = 410;
 const jumpDuration = 0.56;
 const jumpHeight = 96;
@@ -188,7 +189,9 @@ function jump() {
 
 jumpButton.addEventListener("click", jump);
 combatButton.addEventListener("click", () => {
-  if (!isPlaying() || !scene.combat?.activate({ airborne: player.jump !== null })) return;
+  if (!isPlaying()) return;
+  const { x, y, side, jump } = player;
+  if (!scene.combat?.activate({ x, y, side, airborne: jump !== null })) return;
   player.stride = 0;
   combatButton.classList.add("is-active");
 });
@@ -240,7 +243,7 @@ async function loadWizard() {
   const root = "assets/wizardzero";
   const [backdrop, combat, ...sequences] = await Promise.all([
     loadImage(`${root}/areas/NightimeCourtyard.png`),
-    createWizardZeroCombat(),
+    createWizardZeroCombat(loadImage),
     ...Object.entries(wizardAnimations).map(async ([name, baselines]) => {
       const frames = await Promise.all(baselines.map((y, i) =>
         loadImage(`${root}/zero/${name}/${name}-${String(i + 1).padStart(2, "0")}.png`)
@@ -261,7 +264,7 @@ function drawCharacter() {
     drawPlayer(pose.frame, pose.pivotX, pose.pivotY, mirror, lift);
   } else if (scene.animations) {
     let name = "idle";
-    let frame = Math.floor(player.idleTime * 6);
+    let frame = Math.floor(player.idleTime * wizardIdleFramesPerSecond);
     if (progress !== null) {
       name = "jump";
       frame = Math.floor(progress * scene.animations.jump.length);
@@ -295,6 +298,7 @@ function render(time) {
     context.ellipse(player.x, player.y - 3, 21, 7, 0, 0, Math.PI * 2);
     context.fill();
     drawCharacter();
+    scene.combat?.drawEffects?.(context);
   }
   requestAnimationFrame(render);
 }

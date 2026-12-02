@@ -33,6 +33,7 @@ const jumpDuration = 0.56;
 const jumpHeight = 96;
 const landingDuration = 0.14;
 const sceneCache = new Map();
+const courtyard = { x: 20, y: 48, width: 1496, height: 748 };
 let scene = null;
 let previousTime;
 const characterNames = { dartagnan: "D’Artagnan", wizard: "Wizard Zero" };
@@ -141,7 +142,7 @@ function loadImage(path) {
 
 function canWalk(x, y) {
   if (y < 525 || y > 753 || x < 84 || x > 1464) return false;
-  // Keep boots inside the paving visible through the bezel.
+  // Keep boots on the paving and clear of the foreground props.
   if (y > 720 && (x < 310 || x > 1010)) return false;
   return y <= 680 || (x >= 174 && x <= 1315);
 }
@@ -286,13 +287,33 @@ function drawCharacter() {
   }
 }
 
+function resizeCanvas() {
+  const density = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.round(canvas.clientWidth * density));
+  canvas.height = Math.max(1, Math.round(canvas.clientHeight * density));
+}
+
+function placeCamera() {
+  const scale = Math.max(canvas.width / courtyard.width, canvas.height / courtyard.height);
+  const viewWidth = canvas.width / scale;
+  const viewHeight = canvas.height / scale;
+  const left = Math.max(courtyard.x, Math.min(
+    player.x - viewWidth / 2, courtyard.x + courtyard.width - viewWidth
+  ));
+  const top = Math.max(courtyard.y, Math.min(
+    player.y - viewHeight * 0.76, courtyard.y + courtyard.height - viewHeight
+  ));
+  context.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
+}
+
 function render(time) {
   const seconds = Math.min((time - (previousTime ?? time)) / 1000, 0.05);
   previousTime = time;
   if (scene) {
     if (isPlaying()) updatePlayer(seconds);
+    placeCamera();
     context.imageSmoothingEnabled = true;
-    context.drawImage(scene.backdrop, 20, 48, 1496, 748);
+    context.drawImage(scene.backdrop, courtyard.x, courtyard.y, courtyard.width, courtyard.height);
     context.fillStyle = "rgba(37, 23, 33, 0.26)";
     context.beginPath();
     context.ellipse(player.x, player.y - 3, 21, 7, 0, 0, Math.PI * 2);
@@ -316,7 +337,7 @@ function showPicker(show) {
 
 changeCharacter.addEventListener("click", () => {
   showPicker(true);
-  status.textContent = "Choose a character.";
+  status.textContent = "WASD or arrows · Shift to run · Space to jump";
   characterButtons[0].focus();
 });
 
@@ -336,7 +357,6 @@ for (const button of characterButtons) {
       jumpButton.classList.remove("is-active");
       combatButton.classList.remove("is-active");
       showPicker(false);
-      status.textContent = "WASD / arrows · Shift to run · Space to jump";
       canvas.focus();
     } catch (error) {
       status.textContent = error.message;
@@ -349,4 +369,6 @@ for (const button of characterButtons) {
 }
 
 showPicker(true);
+resizeCanvas();
+new ResizeObserver(resizeCanvas).observe(canvas);
 requestAnimationFrame(render);
